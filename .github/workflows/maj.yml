@@ -1,0 +1,47 @@
+name: Mise à jour des records
+on:
+  schedule:
+    - cron: "17 5 * * 1" # chaque lundi matin (6 h 17 l'hiver, 7 h 17 l'été)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["site/**", "scripts/**", ".github/workflows/**"]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: maj
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      prive: ${{ steps.visibilite.outputs.prive }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/test_maj.py
+      - run: python3 scripts/maj.py
+      - name: Enregistrer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/records.json
+          git diff --cached --quiet || { git commit -m "Records vérifiés le $(date +%d/%m/%Y)"; git push; }
+      - id: visibilite
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "prive=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" >> "$GITHUB_OUTPUT"
+      - if: steps.visibilite.outputs.prive == 'false'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  publier:
+    needs: maj
+    if: needs.maj.outputs.prive == 'false'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
