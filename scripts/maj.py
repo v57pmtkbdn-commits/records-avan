@@ -19,7 +19,7 @@ CLUB = "958"  # AVAN Villeneuve-d'Ascq
 URL = "https://ffn.extranat.fr/webffn/nat_rankings.php"
 FICHIER = Path(__file__).resolve().parent.parent / "site" / "records.json"
 AGES = range(10, 19)
-VIDE = "Les rankings n'existent pas"
+VIDE = "existent pas pour les options"
 
 
 class Lignes(HTMLParser):
@@ -152,7 +152,7 @@ def main():
                 lues = lire_page(html, sexe, bassin)
                 print(f"saison {saison}, {bassin} m, {'hommes' if sexe == 1 else 'femmes'} : {len(lues)} performances")
                 # En début d'année la nouvelle saison est vide ; la précédente ne l'est jamais
-                if not lues and (saison < aujourdhui.year or VIDE not in html.replace("&#039;", "'").replace("’", "'")):
+                if not lues and (saison < aujourdhui.year or VIDE not in html):
                     raise SystemExit("Page FFN illisible : rien n'est modifié.")
                 perfs += lues
                 time.sleep(3)
